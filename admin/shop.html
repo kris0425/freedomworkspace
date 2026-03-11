@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商店管理</title>
+  <link rel="stylesheet" href="/admin/static/common.css">
+  <style>
+    .container{max-width:1200px}
+    h1{font-size:1.5rem;margin-bottom:.5rem}
+    .subtitle{color:var(--muted);font-size:.9rem;margin-bottom:1.5rem}
+    .alert{padding:.75rem 1rem;border-radius:8px;margin-bottom:1rem;font-size:.875rem}
+    .alert-ok{background:rgba(63,185,80,.15);border:1px solid var(--green);color:var(--green)}
+    .alert-warn{background:rgba(210,153,34,.15);border:1px solid var(--yellow);color:var(--yellow)}
+    .item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+    .item-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+    .item-card:hover{border-color:var(--accent)}
+    .item-preview{height:140px;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .item-preview img{width:100%;height:100%;object-fit:cover}
+    .item-body{padding:1rem;flex:1}
+    .item-name{font-weight:600;font-size:1.1rem;margin-bottom:4px}
+    .item-meta{color:var(--muted);font-size:.8rem;margin-bottom:6px}
+    .item-desc{color:var(--muted);font-size:.85rem;margin-bottom:1rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .item-actions{display:flex;gap:8px}
+    .btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:.875rem;font-weight:500;transition:opacity .2s}
+    .btn:hover{opacity:.9}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-success{background:var(--green);color:#000}
+    .btn-danger{background:var(--red);color:#fff}
+    .btn-secondary{background:var(--border);color:var(--text)}
+    .section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+    .section h2{font-size:1rem;margin-bottom:1rem;color:var(--accent)}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:1rem}
+    .field{display:flex;flex-direction:column;gap:4px}
+    .field label{font-size:.8rem;color:var(--muted)}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+    textarea{min-height:70px;resize:vertical}
+    .field-full{grid-column:1/-1}
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:1000;padding:1rem}
+    .modal.show{display:flex}
+    .modal-box{background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto}
+    .modal-head{padding:1rem 1.5rem;border-bottom:1px solid var(--border);font-weight:600}
+    .modal-body{padding:1.5rem}
+    .modal-foot{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+    .empty{text-align:center;padding:3rem 1rem;color:var(--muted)}
+    .empty p{margin-bottom:1rem}
+    #itemList.loading{opacity:.7;pointer-events:none}
+    .emojis{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+    .emojis img{width:28px;height:28px;cursor:pointer;border-radius:6px}
+    .emojis img:hover{opacity:.8}
+    .toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:12px 20px;border-radius:8px;font-size:.9rem;z-index:2000;animation:toastIn .3s}
+    .toast.ok{background:var(--green);color:#000}
+    .toast.err{background:var(--red);color:#fff}
+    @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+  <nav>
+    <span>經濟管理後台</span>
+    <div class="nav-links">
+      <a href="/admin">首頁</a>
+      <a href="/admin/shop">商店</a>
+      <a href="/admin/logout">登出</a>
+    </div>
+  </nav>
+  <div class="container">
+    <h1>商店商品管理</h1>
+    <p class="subtitle">新增、編輯、刪除 Discord 商店商品</p>
+    <div id="alertBox"></div>
+    <div class="section">
+      <h2>現有商品</h2>
+      <div class="emojis" id="shopEmojis"></div>
+      <div id="itemList" class="item-grid">載入中...</div>
+      <button type="button" class="btn btn-secondary" onclick="load()" style="margin-top:1rem">重新載入</button>
+    </div>
+    <div class="section">
+      <h2>➕ 新增商品</h2>
+      <div class="form-grid">
+        <div class="field"><label>名稱</label><input type="text" id="newName" placeholder="泡麵"></div>
+        <div class="field"><label>價格</label><input type="number" id="newPrice" placeholder="100" min="0"></div>
+        <div class="field"><label>效果類型</label>
+          <select id="newEffectType">
+            <option value="random">隨機金幣</option>
+            <option value="fixed">固定金幣</option>
+            <option value="redemption">贖罪券</option>
+          </select>
+        </div>
+        <div class="field" id="newEffectRandom"><label>最小值</label><input type="number" id="newEffectMin" placeholder="50"></div>
+        <div class="field" id="newEffectRandom2"><label>最大值</label><input type="number" id="newEffectMax" placeholder="150"></div>
+        <div class="field" id="newEffectFixed" style="display:none"><label>獲得金幣</label><input type="number" id="newEffectAmount" placeholder="6000"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field field-full"><label>描述</label><textarea id="newDesc" placeholder="吃飽再戰"></textarea></div>
+      </div>
+      <div class="form-grid">
+        <div class="field" style="flex:1;min-width:200px"><label>圖片 URL</label><input type="text" id="newImageUrl" placeholder="https://... 或上傳取得"></div>
+        <div class="field" style="align-self:flex-end">
+          <input type="file" id="newImageFile" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('newImageFile').click()">上傳圖片</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-success" onclick="addItem()">新增商品</button>
+    </div>
+  </div>
+  <div id="editModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">編輯商品</div>
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+        <div class="form-grid">
+          <div class="field"><label>名稱</label><input type="text" id="editName"></div>
+          <div class="field"><label>價格</label><input type="number" id="editPrice" min="0"></div>
+          <div class="field"><label>效果類型</label>
+            <select id="editEffectType">
+              <option value="random">隨機金幣</option>
+              <option value="fixed">固定金幣</option>
+              <option value="redemption">贖罪券</option>
+            </select>
+          </div>
+          <div class="field" id="editEffectRandom"><label>最小值</label><input type="number" id="editEffectMin"></div>
+          <div class="field" id="editEffectRandom2"><label>最大值</label><input type="number" id="editEffectMax"></div>
+          <div class="field" id="editEffectFixed" style="display:none"><label>獲得金幣</label><input type="number" id="editEffectAmount"></div>
+        </div>
+        <div class="form-grid">
+          <div class="field field-full"><label>描述</label><textarea id="editDesc"></textarea></div>
+        </div>
+        <div class="form-grid">
+          <div class="field" style="flex:1"><label>圖片 URL</label><input type="text" id="editImageUrl"></div>
+          <div class="field" style="align-self:flex-end">
+            <input type="file" id="editImageFile" accept="image/*" style="display:none">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('editImageFile').click()">上傳</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" onclick="saveEdit()">儲存</button>
+        <button class="btn btn-secondary" onclick="closeEdit()">取消</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <script>
+    const BASE_URL = '{{BASE_URL}}';
+    let items = [];
+    let lastFocused = null;
+    document.querySelectorAll('#newName,#newDesc,#editName,#editDesc').forEach(el=>{el.onfocus=()=>{lastFocused=el;};});
+
+    function toast(msg,ok){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(ok?'ok':'err');t.style.display='block';setTimeout(()=>{t.style.display='none';},2500);}
+    function escapeHtml(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+    function imgUrl(u){if(!u)return'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22%3E%3Crect fill=%22%23212529%22/%3E%3Ctext fill=%22%236e7681%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2214%22%3E無圖%3C/text%3E%3C/svg%3E';return u.startsWith('http')?u:(BASE_URL+(u.startsWith('/')?'':'/')+u);}
+    function effectLabel(i){const t=i.effectType||'random';if(t==='redemption')return'贖罪券';if(t==='fixed')return(i.effectAmount||0)+' 金幣';const m=i.effectMin||0,n=i.effectMax||0;return m<0?'隨機±'+Math.max(Math.abs(m),Math.abs(n)):'隨機 '+m+'-'+n;}
+
+    document.getElementById('newEffectType').onchange=function(){const v=this.value;document.getElementById('newEffectRandom').style.display=v==='random'?'flex':'none';document.getElementById('newEffectRandom2').style.display=v==='random'?'flex':'none';document.getElementById('newEffectFixed').style.display=v==='fixed'?'flex':'none';};
+    document.getElementById('editEffectType').onchange=function(){const v=this.value;document.getElementById('editEffectRandom').style.display=v==='random'?'flex':'none';document.getElementById('editEffectRandom2').style.display=v==='random'?'flex':'none';document.getElementById('editEffectFixed').style.display=v==='fixed'?'flex':'none';};
+
+    document.getElementById('newImageFile').onchange=async function(){
+      if(!this.files?.length)return;
+      const f=this.files[0];if(f.size>5*1024*1024){toast('檔案超過 5MB',false);return;}
+      const btn=this.nextElementSibling;if(btn){btn.disabled=true;btn.textContent='上傳中...';}
+      try{
+        const fd=new FormData();fd.append('image',f);
+        const r=await fetch('/admin/api/shop/upload',{method:'POST',body:fd,credentials:'include'});
+        const j=await r.json();
+        if(j.success){document.getElementById('newImageUrl').value=j.url;this.value='';toast(j.via==='discord'?'已上傳至 Discord CDN':'已上傳',true);if(j.warning)toast(j.warning,false);}
+        else toast(j.error||'上傳失敗',false);
+      }catch(e){toast('上傳失敗',false);}
+      finally{if(btn){btn.disabled=false;btn.textContent='上傳圖片';}}
+    };
+
+    document.getElementById('editImageFile').onchange=async function(){
+      if(!this.files?.length)return;
+      const f=this.files[0];if(f.size>5*1024*1024){toast('檔案超過 5MB',false);return;}
+      const btn=this.nextElementSibling;if(btn){btn.disabled=true;btn.textContent='上傳中...';}
+      try{
+        const fd=new FormData();fd.append('image',f);
+        const r=await fetch('/admin/api/shop/upload',{method:'POST',body:fd,credentials:'include'});
+        const j=await r.json();
+        if(j.success){document.getElementById('editImageUrl').value=j.url;this.value='';toast('已上傳',true);}
+        else toast(j.error||'上傳失敗',false);
+      }catch(e){toast('上傳失敗',false);}
+      finally{if(btn){btn.disabled=false;btn.textContent='上傳';}}
+    };
+
+    fetch('/admin/api/emojis',{credentials:'include'}).then(r=>r.json()).then(j=>{
+      const arr=j.success?j.data:[];
+      const c=document.getElementById('shopEmojis');
+      c.innerHTML=arr.length?arr.map(e=>{const fmt=(e.format||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return'<img src="'+e.url+'" title="'+escapeHtml(e.name)+'" data-fmt="'+fmt+'" onclick="(lastFocused||document.getElementById(\'newName\')).value+=(this.dataset.fmt||\'\')">';}).join(''):'';
+    });
+
+    async function load(){
+      const list=document.getElementById('itemList');if(!list)return;
+      list.classList.add('loading');list.innerHTML='載入中...';
+      try{
+        const r=await fetch('/admin/api/shop/items',{credentials:'include'});
+        if(r.status===401){location.href='/admin/login';return;}
+        const j=await r.json();
+        if(!j.success){list.innerHTML='<div class="empty"><p>'+escapeHtml(j.error||'載入失敗')+'</p></div>';return;}
+        items=Array.isArray(j.data)?j.data:[];
+        if(items.length===0){list.innerHTML='<div class="empty"><p>尚無商品</p><p>請在下方新增</p></div>';return;}
+        list.innerHTML=items.map(i=>{
+          const id=escapeHtml(i.id);const name=escapeHtml(i.name);const price=Number(i.price)||0;const meta=effectLabel(i);const desc=escapeHtml((i.desc||'').slice(0,80));const img=imgUrl(i.imageUrl);
+          return'<div class="item-card"><div class="item-preview"><img src="'+img+'" alt="" onerror="this.style.display=\'none\'"></div><div class="item-body"><div class="item-name">'+name+'</div><div class="item-meta">'+price+' 金幣 | '+meta+'</div><div class="item-desc">'+desc+'</div><div class="item-actions"><button class="btn btn-primary" data-id="'+id+'">編輯</button><button class="btn btn-danger" data-id="'+id+'">刪除</button></div></div></div>';
+        }).join('');
+        list.querySelectorAll('.btn-primary[data-id]').forEach(b=>{b.onclick=()=>openEdit(b.dataset.id);});
+        list.querySelectorAll('.btn-danger[data-id]').forEach(b=>{b.onclick=()=>delItem(b.dataset.id);});
+      }catch(e){list.innerHTML='<div class="empty"><p>載入失敗: '+escapeHtml(e.message)+'</p></div>';}
+      finally{list.classList.remove('loading');}
+    }
+
+    async function addItem(){
+      const name=document.getElementById('newName').value.trim();
+      const price=parseInt(document.getElementById('newPrice').value,10);
+      const desc=document.getElementById('newDesc').value.trim();
+      const imageUrl=document.getElementById('newImageUrl').value.trim();
+      const et=document.getElementById('newEffectType').value;
+      if(!name){toast('請輸入名稱',false);return;}
+      if(isNaN(price)||price<0){toast('請輸入有效價格',false);return;}
+      const body={name,price,desc,imageUrl,effectType:et};
+      if(et==='random'){body.effectMin=parseInt(document.getElementById('newEffectMin')?.value,10)||0;body.effectMax=parseInt(document.getElementById('newEffectMax')?.value,10)||0;}
+      else if(et==='fixed')body.effectAmount=parseInt(document.getElementById('newEffectAmount')?.value,10)||0;
+      try{
+        const r=await fetch('/admin/api/shop/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'include'});
+        if(r.status===401){location.href='/admin/login';return;}
+        const j=await r.json();
+        if(j.success){document.getElementById('newName').value='';document.getElementById('newPrice').value='';document.getElementById('newDesc').value='';document.getElementById('newImageUrl').value='';toast('已新增',true);load();}
+        else toast(j.error||'新增失敗',false);
+      }catch(e){toast('請求失敗',false);}
+    }
+
+    function openEdit(id){
+      const i=items.find(x=>String(x.id)===id);if(!i)return;
+      document.getElementById('editId').value=i.id;
+      document.getElementById('editName').value=i.name;
+      document.getElementById('editPrice').value=i.price;
+      document.getElementById('editDesc').value=i.desc||'';
+      document.getElementById('editImageUrl').value=i.imageUrl||'';
+      document.getElementById('editEffectType').value=i.effectType||'random';
+      document.getElementById('editEffectMin').value=i.effectMin??'';
+      document.getElementById('editEffectMax').value=i.effectMax??'';
+      document.getElementById('editEffectAmount').value=i.effectAmount??'';
+      document.getElementById('editEffectType').dispatchEvent(new Event('change'));
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function closeEdit(){document.getElementById('editModal').classList.remove('show');}
+
+    async function saveEdit(){
+      const id=document.getElementById('editId').value;
+      const name=document.getElementById('editName').value.trim();
+      const price=parseInt(document.getElementById('editPrice').value,10);
+      const desc=document.getElementById('editDesc').value.trim();
+      const imageUrl=document.getElementById('editImageUrl').value.trim();
+      const et=document.getElementById('editEffectType').value;
+      if(!name){toast('請輸入名稱',false);return;}
+      if(isNaN(price)||price<0){toast('請輸入有效價格',false);return;}
+      const body={name,price,desc,imageUrl,effectType:et};
+      if(et==='random'){body.effectMin=parseInt(document.getElementById('editEffectMin')?.value,10)||0;body.effectMax=parseInt(document.getElementById('editEffectMax')?.value,10)||0;}
+      else if(et==='fixed')body.effectAmount=parseInt(document.getElementById('editEffectAmount')?.value,10)||0;
+      try{
+        const r=await fetch('/admin/api/shop/items/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'include'});
+        if(r.status===401){location.href='/admin/login';return;}
+        const j=await r.json();
+        if(j.success){closeEdit();toast('已儲存',true);load();}
+        else toast(j.error||'儲存失敗',false);
+      }catch(e){toast('請求失敗',false);}
+    }
+
+    async function delItem(id){
+      if(!confirm('確定刪除此商品？'))return;
+      try{
+        const r=await fetch('/admin/api/shop/items/'+encodeURIComponent(id),{method:'DELETE',credentials:'include'});
+        if(r.status===401){location.href='/admin/login';return;}
+        const j=await r.json();
+        if(j.success){toast('已刪除',true);load();}
+        else toast(j.error||'刪除失敗',false);
+      }catch(e){toast('請求失敗',false);}
+    }
+
+    (function initAlert(){
+      const hasBase=/*{{ALERT_HAS_BASE}}*/false;
+      const box=document.getElementById('alertBox');
+      if(hasBase){box.innerHTML='<div class="alert alert-ok">✅ 已設定公網網址，圖片可在 Discord 顯示</div>';}
+      else{box.innerHTML='<div class="alert alert-warn">⚠️ 建議在 <a href="/admin/settings" style="color:inherit">設定頁</a> 填入 adminBaseUrl 或 imageChannelId（圖片倉庫頻道），讓 Discord 能正確顯示圖片</div>';}
+    })();
+
+    load();
+  </script>
+</body>
+</html>

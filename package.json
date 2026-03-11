@@ -1,0 +1,25 @@
+{
+  "name": "dc-gambling-bot",
+  "version": "1.0.0",
+  "description": "Discord 21點賭博機器人",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "register": "node deploy-commands.js"
+  },
+  "keywords": [
+    "discord",
+    "blackjack",
+    "21點",
+    "gambling"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "discord.js": "^14.14.1",
+    "express": "^4.18.2",
+    "multer": "^2.1.1"
+  }
+}

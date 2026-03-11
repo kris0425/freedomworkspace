@@ -1,0 +1,37 @@
+/* 統一後台樣式 - GitHub Dark */
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#c9d1d9;--muted:#8b949e;--accent:#58a6ff;--green:#3fb950;--red:#f85149;--yellow:#d29922}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+nav{background:var(--card);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+nav a{color:var(--accent);text-decoration:none;font-weight:500}
+nav a:hover{text-decoration:underline}
+.nav-links{display:flex;gap:1rem}
+.container{max-width:1100px;margin:0 auto;padding:1.5rem}
+h1{font-size:1.5rem;margin-bottom:.5rem}
+.subtitle{color:var(--muted);font-size:.9rem;margin-bottom:1rem}
+.section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.section h2{font-size:1rem;margin-bottom:1rem;color:var(--accent)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:1rem}
+.form-row{margin-bottom:.75rem}
+.form-row label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:70px;resize:vertical}
+.btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:.875rem;font-weight:500}
+.btn:hover{opacity:.9}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-success{background:var(--green);color:#000}
+.btn-secondary{background:var(--border);color:var(--text)}
+.tip{font-size:.8rem;color:var(--muted);margin-top:4px}
+.success{color:var(--green)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500;font-size:.85rem}
+.userId{font-family:monospace;font-size:.85rem}
+.balance{font-weight:600;color:var(--green)}
+.refreshed{animation:highlight .5s}
+@keyframes highlight{from{background:rgba(63,185,80,.2)}to{background:transparent}}
+.tabs{display:flex;gap:4px;margin-bottom:1rem;border-bottom:1px solid var(--border)}
+.tabs a{padding:10px 16px;color:var(--muted);text-decoration:none;border-radius:8px 8px 0 0}
+.tabs a:hover{color:var(--text)}
+.tabs a.active{color:var(--accent);background:var(--card);margin-bottom:-1px;border:1px solid var(--border);border-bottom-color:var(--card)}

@@ -1,0 +1,14 @@
+# 依賴
+node_modules/
+
+# 敏感設定（含 token、密碼）
+config.json
+
+# 執行時產生的資料
+data/
+
+# 環境
+.env
+.env.local
+*.log
+.DS_Store

@@ -1,0 +1,12 @@
+{
+  "token": "你的 Discord Bot Token",
+  "clientId": "你的 Application ID",
+  "guildId": "開發用伺服器 ID（選填，用於 deploy-commands）",
+  "adminPassword": "管理後台密碼",
+  "adminPort": 3001,
+  "coinIcon": "🪙",
+  "allowedChannels": [],
+  "imageChannelId": "",
+  "onlineChannelId": "",
+  "adminBaseUrl": ""
+}
